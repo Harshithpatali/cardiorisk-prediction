@@ -45,11 +45,11 @@ TARGET, WEIGHT, STRATA, PSU = "_MICHD", "_LLCPWT", "_STSTR", "_PSU"
 
 # Target components CVDINFR4 and CVDCRHD4 are intentionally excluded.
 FEATURE_CANDIDATES = [
-    "_AGEG5YR", "SEXVAR", "_EDUCAG", "_INCOMG1",
+    "_AGEG5YR", "SEXVAR", "_EDUCAG", "_INCOMG",
     "GENHLTH", "_BMI5", "PHYSHLTH", "MENTHLTH",
-    "_RFHYPE5", "_RFCHOL3", "_RFSMOK3", "_TOTINDA",
+    "_RFHYPE5", "_RFCHOL2", "_RFSMOK3", "_TOTINDA",
     "CVDSTRK3", "DIABETE4", "DIFFWALK", "HLTHPLN1",
-    "MEDCOST", "CHOLCHK3", "CHECKUP1", "ASTHMA3",
+    "MEDCOST1", "CHOLCHK2", "CHECKUP1", "ASTHMA3",
 ]
 NUMERIC_FEATURES = {"_BMI5", "PHYSHLTH", "MENTHLTH"}
 INVALID_CODES = {
@@ -64,7 +64,7 @@ INVALID_CODES = {
     "MEDCOST": [7, 9, 77, 99], "CHOLCHK3": [7, 9, 77, 99],
     "CHECKUP1": [7, 9, 77, 99], "ASTHMA3": [7, 9, 77, 99],
 }
-CDC_DATA_URL = "https://www.cdc.gov/brfss/annual_data/2020.html"
+CDC_DATA_URL = "https://www.cdc.gov/brfss/annual_data/annual_2020.html"
 CDC_CODEBOOK_URL = "https://www.cdc.gov/brfss/annual_data/2020/pdf/codebook20_llcp-v2-508.pdf"
 
 
