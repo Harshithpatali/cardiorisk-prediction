@@ -79,6 +79,7 @@ jobs:
               --output "$(basename "$notebook")" \
               --output-dir artifacts/executed \
               --ExecutePreprocessor.timeout=3600 \
+              --ExecutePreprocessor.cwd=. \
               --ExecutePreprocessor.allow_errors=False
             echo "::endgroup::"
           done
