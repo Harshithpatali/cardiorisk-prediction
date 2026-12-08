@@ -20,7 +20,36 @@ function sigmoid(x) {
   return e / (1 + e);
 }
 
+function validateInput(input, model) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Input must be a JSON object.");
+  const required = ["age"];
+  for (const name of required) {
+    if (input[name] === null || input[name] === undefined || input[name] === "") {
+      throw new Error(`A value is required for ${name}.`);
+    }
+  }
+  const ranges = {
+    male:[0,1], age:[18,100], education:[1,4], currentSmoker:[0,1],
+    cigsPerDay:[0,100], BPMeds:[0,1], prevalentStroke:[0,1],
+    prevalentHyp:[0,1], diabetes:[0,1], totChol:[80,700],
+    sysBP:[50,300], diaBP:[30,200], BMI:[10,80], heartRate:[30,220], glucose:[30,500]
+  };
+  for (const name of model.feature_names) {
+    const value = input[name];
+    if (value === null || value === undefined || value === "") continue;
+    const number = Number(value);
+    if (!Number.isFinite(number)) throw new Error(`Invalid numeric value for ${name}.`);
+    if (ranges[name] && (number < ranges[name][0] || number > ranges[name][1])) {
+      throw new Error(`${name} is outside the accepted input range.`);
+    }
+    if (["male","currentSmoker","BPMeds","prevalentStroke","prevalentHyp","diabetes"].includes(name) && ![0,1].includes(number)) {
+      throw new Error(`${name} must be 0 or 1.`);
+    }
+  }
+}
+
 function prepareFeatures(input, model) {
+  validateInput(input, model);
   const values = [];
   const raw = [];
   for (let i = 0; i < model.feature_names.length; i++) {
