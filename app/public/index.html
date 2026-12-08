@@ -19,19 +19,19 @@
 <form id="form"><div class="fields">
 <div class="field"><label for="male">Sex code (dataset)</label><select id="male" name="male"><option value="0">0</option><option value="1">1</option></select></div>
 <div class="field"><label for="age">Age (years)</label><input id="age" name="age" type="number" min="18" max="100" value="50" required></div>
-<div class="field"><label for="education">Education code</label><select id="education" name="education"><option value="">Not supplied</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
+<div class="field"><label for="education">Education code</label><select id="education" name="education" required><option value="">Not supplied</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></div>
 <div class="field"><label for="currentSmoker">Current smoker</label><select id="currentSmoker" name="currentSmoker"><option value="0">No</option><option value="1">Yes</option></select></div>
-<div class="field"><label for="cigsPerDay">Cigarettes per day</label><input id="cigsPerDay" name="cigsPerDay" type="number" min="0" max="100" value="0"></div>
-<div class="field"><label for="BPMeds">On blood-pressure medication</label><select id="BPMeds" name="BPMeds"><option value="0">No</option><option value="1">Yes</option></select></div>
+<div class="field"><label for="cigsPerDay">Cigarettes per day</label><input id="cigsPerDay" name="cigsPerDay" type="number" min="0" max="100" value="0" required></div>
+<div class="field"><label for="BPMeds">On blood-pressure medication</label><select id="BPMeds" name="BPMeds" required><option value="0">No</option><option value="1">Yes</option></select></div>
 <div class="field"><label for="prevalentStroke">Prevalent stroke</label><select id="prevalentStroke" name="prevalentStroke"><option value="0">No</option><option value="1">Yes</option></select></div>
 <div class="field"><label for="prevalentHyp">Prevalent hypertension</label><select id="prevalentHyp" name="prevalentHyp"><option value="0">No</option><option value="1">Yes</option></select></div>
 <div class="field"><label for="diabetes">Diabetes</label><select id="diabetes" name="diabetes"><option value="0">No</option><option value="1">Yes</option></select></div>
-<div class="field"><label for="totChol">Total cholesterol (mg/dL)</label><input id="totChol" name="totChol" type="number" min="80" max="700" step=".1" placeholder="e.g. 200"></div>
-<div class="field"><label for="sysBP">Systolic BP (mmHg)</label><input id="sysBP" name="sysBP" type="number" min="50" max="300" step=".1" placeholder="e.g. 120"></div>
-<div class="field"><label for="diaBP">Diastolic BP (mmHg)</label><input id="diaBP" name="diaBP" type="number" min="30" max="200" step=".1" placeholder="e.g. 80"></div>
-<div class="field"><label for="BMI">BMI (kg/m²)</label><input id="BMI" name="BMI" type="number" min="10" max="80" step=".01" placeholder="e.g. 25"></div>
-<div class="field"><label for="heartRate">Heart rate (beats/min)</label><input id="heartRate" name="heartRate" type="number" min="30" max="220" placeholder="e.g. 72"></div>
-<div class="field"><label for="glucose">Glucose (mg/dL)</label><input id="glucose" name="glucose" type="number" min="30" max="500" placeholder="e.g. 90"></div>
+<div class="field"><label for="totChol">Total cholesterol (mg/dL)</label><input id="totChol" name="totChol" type="number" min="80" max="700" step=".1" placeholder="e.g. 200" required></div>
+<div class="field"><label for="sysBP">Systolic BP (mmHg)</label><input id="sysBP" name="sysBP" type="number" min="50" max="300" step=".1" placeholder="e.g. 120" required></div>
+<div class="field"><label for="diaBP">Diastolic BP (mmHg)</label><input id="diaBP" name="diaBP" type="number" min="30" max="200" step=".1" placeholder="e.g. 80" required></div>
+<div class="field"><label for="BMI">BMI (kg/m²)</label><input id="BMI" name="BMI" type="number" min="10" max="80" step=".01" placeholder="e.g. 25" required></div>
+<div class="field"><label for="heartRate">Heart rate (beats/min)</label><input id="heartRate" name="heartRate" type="number" min="30" max="220" placeholder="e.g. 72" required></div>
+<div class="field"><label for="glucose">Glucose (mg/dL)</label><input id="glucose" name="glucose" type="number" min="30" max="500" placeholder="e.g. 90" required></div>
 </div><div class="actions"><button type="submit" id="submit">Estimate model probability</button><button type="reset" class="secondary">Reset</button></div></form>
 <div id="error" class="error" role="alert"></div><div id="result" class="result" aria-live="polite"><div class="note">Model-estimated probability</div><div class="score" id="score">—</div><div class="meter"><span id="bar"></span></div><div id="classText"></div><p class="note" id="modelInfo"></p></div>
 <div class="warning">Research use only. This model is not a medical device, diagnosis, screening recommendation, or substitute for a clinician. Do not use this result to make healthcare decisions.</div>
