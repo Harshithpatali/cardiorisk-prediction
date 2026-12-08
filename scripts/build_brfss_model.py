@@ -55,7 +55,7 @@ NUMERIC_FEATURES = {"_BMI5", "PHYSHLTH", "MENTHLTH"}
 INVALID_CODES = {
     "_AGEG5YR": [14, 77, 99], "SEXVAR": [7, 9, 77, 99],
     "_EDUCAG": [7, 9, 77, 99], "_INCOMG": [7, 9, 77, 99],
-    "GENHLTH": [7, 9, 77, 99], "_BMI5": [0],
+    "GENHLTH": [7, 9, 77, 99], "_BMI5":[0,9999],
     "PHYSHLTH": [77, 99], "MENTHLTH": [77, 99],
     "_RFHYPE5": [7, 9, 77, 99], "_RFCHOL2": [7, 9, 77, 99],
     "_RFSMOK3": [7, 9, 77, 99], "_TOTINDA": [7, 9, 77, 99],
