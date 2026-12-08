@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "notebooks/**"
+      - "scripts/**"
       - "requirements.txt"
       - ".github/workflows/run-notebooks.yml"
 
