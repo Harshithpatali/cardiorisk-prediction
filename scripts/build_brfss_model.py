@@ -45,23 +45,23 @@ TARGET, WEIGHT, STRATA, PSU = "_MICHD", "_LLCPWT", "_STSTR", "_PSU"
 
 # Target components CVDINFR4 and CVDCRHD4 are intentionally excluded.
 FEATURE_CANDIDATES = [
-    "_AGEG5YR", "SEXVAR", "_EDUCAG", "_INCOMG1",
+    "_AGEG5YR", "SEXVAR", "_EDUCAG", "_INCOMG",
     "GENHLTH", "_BMI5", "PHYSHLTH", "MENTHLTH",
-    "_RFHYPE5", "_RFCHOL3", "_RFSMOK3", "_TOTINDA",
+    "BPHIGH5", "_RFCHOL2", "_RFSMOK3", "_TOTINDA",
     "CVDSTRK3", "DIABETE4", "DIFFWALK", "HLTHPLN1", "_RFDRHV7",
-    "MEDCOST", "CHOLCHK3", "CHECKUP1", "ASTHMA3",
+    "MEDCOST", "CHOLCHK2", "CHECKUP1", "ASTHMA3",
 ]
 NUMERIC_FEATURES = {"_BMI5", "PHYSHLTH", "MENTHLTH"}
 INVALID_CODES = {
     "_AGEG5YR": [14, 77, 99], "SEXVAR": [7, 9, 77, 99],
-    "_EDUCAG": [7, 9, 77, 99], "_INCOMG1": [7, 9, 77, 99],
+    "_EDUCAG": [7, 9, 77, 99], "_INCOMG": [7, 9, 77, 99],
     "GENHLTH": [7, 9, 77, 99], "_BMI5":[0,9999],
     "PHYSHLTH": [77, 99], "MENTHLTH": [77, 99],
-    "_RFHYPE5": [7, 9, 77, 99], "_RFCHOL3": [7, 9, 77, 99],
+    "BPHIGH5": [7, 9], "_RFCHOL2": [7, 9, 77, 99],
     "_RFSMOK3": [7, 9, 77, 99], "_TOTINDA": [7, 9, 77, 99],
     "CVDSTRK3": [7, 9, 77, 99], "DIABETE4": [7, 9, 77, 99],
     "DIFFWALK": [7, 9, 77, 99], "HLTHPLN1": [7, 9, 77, 99], "_RFDRHV7": [7, 9, 77, 99],
-    "MEDCOST": [7, 9, 77, 99], "CHOLCHK3": [7, 9, 77, 99],
+    "MEDCOST": [7, 9, 77, 99], "CHOLCHK2": [7, 9, 77, 99],
     "CHECKUP1": [7, 9, 77, 99], "ASTHMA3": [7, 9, 77, 99],
 }
 CDC_DATA_URL = "https://www.cdc.gov/brfss/annual_data/annual_2020.html"
