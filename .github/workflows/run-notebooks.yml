@@ -1,0 +1,94 @@
+name: Execute CardioRisk notebooks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "notebooks/**"
+      - "requirements.txt"
+      - ".github/workflows/run-notebooks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cardiorisk-notebook-execution
+  cancel-in-progress: false
+
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PREFIX: cardiorisk-ai
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install nbconvert
+
+      - name: Verify R2 secrets are configured
+        run: |
+          python - <<'PY'
+          import os
+          required = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"]
+          missing = [key for key in required if not os.getenv(key)]
+          if missing:
+              raise SystemExit("Missing GitHub Actions repository secrets: " + ", ".join(missing))
+          print("All required R2 secrets are present.")
+          PY
+
+      - name: Execute notebooks sequentially
+        run: |
+          mkdir -p artifacts/executed
+          for notebook in \
+            00_environment_setup.ipynb \
+            01_download_from_r2.ipynb \
+            02_framingham_audit_cleaning.ipynb \
+            03_framingham_eda_statistics.ipynb \
+            04_framingham_baseline_model.ipynb \
+            05_framingham_model_comparison.ipynb \
+            06_calibration_threshold_subgroups.ipynb \
+            07_uci_separate_benchmark.ipynb \
+            08_brfss_separate_survey_analysis.ipynb
+          do
+            echo "===== Executing ${notebook} ====="
+            jupyter nbconvert \
+              --to notebook \
+              --execute "notebooks/${notebook}" \
+              --output "${notebook}" \
+              --output-dir artifacts/executed \
+              --ExecutePreprocessor.timeout=7200
+          done
+
+      - name: Upload executed notebooks and analysis outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cardiorisk-notebook-results-${{ github.run_number }}
+          path: |
+            artifacts/executed/
+            reports/
+            data/processed/
+            models/
+          if-no-files-found: warn
+          retention-days: 14
