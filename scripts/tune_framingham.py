@@ -8,7 +8,7 @@ from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier, HistG
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score, average_precision_score
-from sklearn.model_selection import train_test_split, RepeatedStratifiedKFold, RandomizedSearchCV, cross_val_predict
+from sklearn.model_selection import train_test_split, RepeatedStratifiedKFold, StratifiedKFold, RandomizedSearchCV, cross_val_predict
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler, RobustScaler, MinMaxScaler
 from sklearn.svm import SVC
@@ -34,8 +34,8 @@ def main():
  R.mkdir(exist_ok=True); M.mkdir(exist_ok=True); df=pd.read_parquet(DATA); y=df[TARGET].astype(int).to_numpy()
  raw=df.drop(columns=TARGET).select_dtypes(include="number").copy()
  dev,audit,yd,ya=train_test_split(raw,y,test_size=.2,stratify=y,random_state=42); eng=feat(dev)
- cv=RepeatedStratifiedKFold(n_splits=5,n_repeats=2,random_state=SEED); scoring={"neg_brier":"neg_brier_score","roc_auc":"roc_auc","average_precision":"average_precision"}
- rows=[]; p=cross_val_predict(DummyClassifier(strategy="prior"),dev,yd,cv=cv,method="predict_proba",n_jobs=2)[:,1]; rows.append({"model":"prior_dummy","features":"raw","scaler":"none",**met(yd,p)})
+ cv=RepeatedStratifiedKFold(n_splits=5,n_repeats=2,random_state=SEED); oof_cv=StratifiedKFold(n_splits=5,shuffle=True,random_state=SEED+1); scoring={"neg_brier":"neg_brier_score","roc_auc":"roc_auc","average_precision":"average_precision"}
+ rows=[]; p=cross_val_predict(DummyClassifier(strategy="prior"),dev,yd,cv=oof_cv,method="predict_proba",n_jobs=2)[:,1]; rows.append({"model":"prior_dummy","features":"raw","scaler":"none",**met(yd,p)})
  linear=[
  ("logistic_l2",LogisticRegression(max_iter=5000),{"model__C":loguniform(.001,100),"model__class_weight":[None,"balanced"]}),
  ("logistic_elasticnet",LogisticRegression(max_iter=6000,solver="saga",penalty="elasticnet"),{"model__C":loguniform(.001,100),"model__l1_ratio":uniform(.05,.9),"model__class_weight":[None,"balanced"]}),
@@ -47,7 +47,7 @@ def main():
     q=RandomizedSearchCV(make(est,sc),params,n_iter=6,scoring=scoring,refit="neg_brier",cv=cv,random_state=SEED,n_jobs=2,error_score="raise")
     q.fit(X,yd); p=cross_val_predict(q.best_estimator_,X,yd,cv=cv,method="predict_proba",n_jobs=2)[:,1]
     rows.append({"model":name,"features":fs,"scaler":sn,"search_brier":float(-q.best_score_),"params":q.best_params_,**met(yd,p)})
-    if fs=="raw" and name.startswith("logistic"): worker.append((met(yd,p)["brier"],{"model":q.best_estimator_,"feature_names":raw.columns.tolist(),"target":TARGET,"selected_model":name+"_"+sn,"best_params":q.best_params_,"validation":"Repeated stratified 5-fold x 2 CV; development partition only."}))
+    if fs=="raw" and name.startswith("logistic") and sn=="standard": worker.append((met(yd,p)["brier"],{"model":q.best_estimator_,"feature_names":raw.columns.tolist(),"target":TARGET,"selected_model":name+"_"+sn,"best_params":q.best_params_,"validation":"Repeated stratified 5-fold x 2 CV; development partition only."}))
  trees=[
  ("random_forest",RandomForestClassifier(n_estimators=300,n_jobs=1,random_state=SEED),{"model__max_depth":[None,4,6,8,12],"model__min_samples_leaf":randint(3,25),"model__max_features":["sqrt",.7],"model__class_weight":[None,"balanced","balanced_subsample"]}),
  ("extra_trees",ExtraTreesClassifier(n_estimators=300,n_jobs=1,random_state=SEED),{"model__max_depth":[None,4,6,8,12],"model__min_samples_leaf":randint(3,25),"model__max_features":["sqrt",.7],"model__class_weight":[None,"balanced"]}),
