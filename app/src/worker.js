@@ -1,4 +1,5 @@
 const MODEL_KEY = "cardiorisk-ai/models/framingham_model.json";
+const BRFSS_MODEL_KEY = "cardiorisk-ai/models/brfss_2022/brfss_2022_model.json";
 const ALLOWED_ORIGIN = "*";
 
 function json(data, status = 200) {
@@ -112,6 +113,37 @@ async function loadModel(env) {
   return object.json();
 }
 
+async function loadClassificationModel(env) {
+  const object = await env.MODEL_BUCKET.get(BRFSS_MODEL_KEY);
+  if (!object) return null;
+  return object.json();
+}
+
+function predictBfrssProbability(input, model) {
+  if (model.kind !== "brfss_logistic_regression") throw new Error("Unsupported BRFSS 2022 model artifact.");
+  const values = [];
+  for (const name of model.numeric_features || []) {
+    const raw = input[name];
+    const value = raw === null || raw === undefined || raw === ""
+      ? model.numeric_imputer[name] : Number(raw);
+    if (!Number.isFinite(value)) throw new Error("Invalid numeric value for " + name);
+    const mean = model.numeric_scaler?.mean?.[name] ?? 0;
+    const scale = model.numeric_scaler?.scale?.[name] ?? 1;
+    values.push((value - mean) / (scale || 1));
+  }
+  for (const name of model.categorical_features || []) {
+    const raw = input[name];
+    const value = raw === null || raw === undefined || raw === ""
+      ? model.categorical_imputer[name] : String(raw);
+    const categories = model.categories[name] || [];
+    for (const category of categories) values.push(value === category ? 1 : 0);
+  }
+  if (values.length !== model.coefficients[0].length) throw new Error("BRFSS model feature schema mismatch.");
+  let score = model.intercept[0];
+  for (let i = 0; i < values.length; i++) score += values[i] * model.coefficients[0][i];
+  return sigmoid(score);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -139,6 +171,27 @@ export default {
       } catch {
         return json({available:false,message:"Model metadata could not be loaded."},503);
       }
+    }
+    if (url.pathname === "/api/classification/model") {
+      try {
+        const model = await loadClassificationModel(env);
+        if (!model) return json({available:false,message:"BRFSS 2022 classification model has not been published."},503);
+        return json({available:true,model_name:model.model_name,target:model.target,feature_schema:model.feature_schema||[],validation:model.validation,disclaimer:model.disclaimer});
+      } catch {
+        return json({available:false,message:"BRFSS 2022 model metadata could not be loaded."},503);
+      }
+    }
+    if (url.pathname === "/api/classification/predict" && request.method === "POST") {
+      let input;
+      try { input = await request.json(); }
+      catch { return json({error:"Request body must be valid JSON."},400); }
+      try {
+        const model = await loadClassificationModel(env);
+        if (!model) return json({error:"BRFSS 2022 classification model is not published yet."},503);
+        const probability = predictBfrssProbability(input, model);
+        if (!Number.isFinite(probability) || probability < 0 || probability > 1) return json({error:"Model returned an invalid probability."},500);
+        return json({target:"HadHeartAttack",predicted_probability:Number(probability.toFixed(6)),probability_percent:Number((probability*100).toFixed(2)),threshold:model.threshold??0.5,predicted_class:probability >= (model.threshold??0.5)?1:0,model_name:model.model_name,validation:model.validation,disclaimer:model.disclaimer});
+      } catch (error) { return json({error:error.message||"Classification failed."},400); }
     }
     if (url.pathname === "/api/predict" && request.method === "POST") {
       let input;
