@@ -87,6 +87,7 @@ jobs:
               --execute "notebooks/${notebook}" \
               --output "${notebook}" \
               --output-dir artifacts/executed \
+              --ExecutePreprocessor.kernel_name=python3 \
               --ExecutePreprocessor.timeout=7200
           done
 
