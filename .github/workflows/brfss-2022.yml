@@ -1,0 +1,50 @@
+name: Build BRFSS 2022 historical heart attack model
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cardiorisk-brfss-2022
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PREFIX: cardiorisk-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Verify R2 secrets
+        run: |
+          python - <<'PY'
+          import os
+          keys=["R2_ACCOUNT_ID","R2_ACCESS_KEY_ID","R2_SECRET_ACCESS_KEY","R2_BUCKET"]
+          missing=[k for k in keys if not os.getenv(k)]
+          if missing: raise SystemExit("Missing R2 secrets: "+", ".join(missing))
+          PY
+      - name: Build BRFSS 2022 historical classification (manual only)
+        run: python scripts/build_brfss_2022_model.py
+      - name: Upload BRFSS outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cardiorisk-brfss-2022-results-${{ github.run_number }}
+          path: |
+            reports/
+            models/
+            data/processed/
+          if-no-files-found: warn
+          retention-days: 14
