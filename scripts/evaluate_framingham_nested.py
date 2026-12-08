@@ -192,6 +192,9 @@ def main():
             "Thresholds are research scenarios, not clinical cutoffs.","Research only; no live model or production R2 key changed."]}
     (OUT/"framingham_nested_evaluation.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     pd.DataFrame({"y_true":y,"probability":p}).to_csv(OUT/"framingham_nested_best_oof_predictions.csv",index=False)
+    cal_frame=pd.DataFrame({"y_true":y})
+    for name,prob in cal_oof.items(): cal_frame[name.replace("|","__")]=prob
+    cal_frame.to_csv(OUT/"framingham_nested_calibration_oof_predictions.csv",index=False)
     print(json.dumps({"best_candidate":label,"metrics":report["best_metrics"],"calibration":report["calibration"],
         "bootstrap_95pct_ci":report["bootstrap_95pct_ci"],"prevalence_brier_baseline":base,
         "wavelet_ablation":report["wavelet_ablation"],"live_model_modified":False},indent=2))
