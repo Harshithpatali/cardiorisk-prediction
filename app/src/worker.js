@@ -120,7 +120,6 @@ async function loadClassificationModel(env) {
 }
 
 function predictBfrssProbability(input, model) {
-  if (model.kind !== "brfss_logistic_regression") throw new Error("Unsupported BRFSS 2022 model artifact.");
   const values = [];
   for (const name of model.numeric_features || []) {
     const raw = input[name];
@@ -138,10 +137,31 @@ function predictBfrssProbability(input, model) {
     const categories = model.categories[name] || [];
     for (const category of categories) values.push(value === category ? 1 : 0);
   }
-  if (values.length !== model.coefficients[0].length) throw new Error("BRFSS model feature schema mismatch.");
-  let score = model.intercept[0];
-  for (let i = 0; i < values.length; i++) score += values[i] * model.coefficients[0][i];
-  return sigmoid(score);
+  let score = 0;
+  if (model.kind === "brfss_logistic_regression") {
+    if (values.length !== model.coefficients.length) throw new Error("BRFSS model feature schema mismatch.");
+    score = model.intercept[0];
+    for (let i = 0; i < values.length; i++) score += values[i] * model.coefficients[i];
+    return sigmoid(score);
+  }
+  if (model.kind === "brfss_lightgbm") {
+    for (const root of model.trees || []) {
+      let node = root;
+      while (node.leaf_value === undefined) {
+        const feature = Number(node.split_feature);
+        const value = values[feature];
+        const threshold = Number(node.threshold);
+        const decision = node.decision_type || "<=";
+        const goLeft = decision === "<=" ? value <= threshold : value === threshold;
+        node = goLeft ? node.left_child : node.right_child;
+      }
+      score += Number(node.leaf_value);
+    }
+    const slope = Number(model.calibration?.slope ?? 1);
+    const intercept = Number(model.calibration?.intercept ?? 0);
+    return sigmoid(slope * score + intercept);
+  }
+  throw new Error("Unsupported BRFSS 2022 model type.");
 }
 
 export default {
