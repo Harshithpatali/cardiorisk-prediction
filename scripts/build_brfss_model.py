@@ -552,8 +552,9 @@ def publish_to_r2() -> None:
     bucket = os.environ["R2_BUCKET"]
     prefix = os.getenv("R2_PREFIX", "cardiorisk-ai").strip("/")
     upload_roots = [
-        (PARQUET_DIR, f"{prefix}/processed/brfss_2020/parquet"),
-        (OUT_DIR, f"{prefix}/processed/brfss_2020"),
+        # Publish every processed dataset artifact (including Framingham outputs
+        # created earlier in the same run), preserving its local directory tree.
+        (ROOT / "data" / "processed", f"{prefix}/processed"),
         (REPORTS, f"{prefix}/reports/brfss_2020"),
         (MODELS, f"{prefix}/models/brfss_2020"),
     ]
@@ -568,8 +569,6 @@ def publish_to_r2() -> None:
             ):
                 continue
             if local_root == MODELS and not path.name.startswith("brfss_2020"):
-                continue
-            if local_root == OUT_DIR and PARQUET_DIR in path.parents:
                 continue
             relative = path.relative_to(local_root)
             key = f"{remote_prefix}/{relative.as_posix()}"
