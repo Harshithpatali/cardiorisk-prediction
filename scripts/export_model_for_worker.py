@@ -26,6 +26,8 @@ def main() -> None:
     imputer = steps["imputer"]
     classifier = steps["model"]
     features = artifact["feature_names"]
+    indicator = getattr(imputer, "indicator_", None)
+    indicator_features = [] if indicator is None else [int(x) for x in indicator.features_]
     payload = {
         "schema_version": 1,
         "model_name": artifact.get("selected_model", "framingham_tuned_candidate"),
@@ -33,7 +35,7 @@ def main() -> None:
         "feature_names": features,
         "imputer": {
             "statistics": [float(x) for x in imputer.statistics_],
-            "indicator_features": [int(x) for x in getattr(imputer, "indicator_", type("I", (), {"features_": []})()).features_],
+            "indicator_features": indicator_features,
         },
         "threshold": float(artifact.get("threshold", 0.5)),
         "validation": artifact.get("validation", "Development repeated stratified cross-validation; holdout evaluated once."),
