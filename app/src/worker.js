@@ -1,0 +1,131 @@
+const MODEL_KEY = "cardiorisk-ai/models/framingham_model.json";
+const ALLOWED_ORIGIN = "*";
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "access-control-allow-origin": ALLOWED_ORIGIN,
+      "access-control-allow-methods": "GET,POST,OPTIONS",
+      "access-control-allow-headers": "content-type",
+      "cache-control": "no-store"
+    }
+  });
+}
+
+function sigmoid(x) {
+  if (x >= 0) return 1 / (1 + Math.exp(-x));
+  const e = Math.exp(x);
+  return e / (1 + e);
+}
+
+function prepareFeatures(input, model) {
+  const values = [];
+  const raw = [];
+  for (let i = 0; i < model.feature_names.length; i++) {
+    const name = model.feature_names[i];
+    const value = input[name];
+    const missing = value === null || value === undefined || value === "";
+    const numeric = missing ? model.imputer.statistics[i] : Number(value);
+    if (!Number.isFinite(numeric)) throw new Error(`Invalid numeric value for ${name}`);
+    raw.push(numeric);
+    values.push(numeric);
+  }
+  for (const index of model.imputer.indicator_features || []) {
+    const name = model.feature_names[index];
+    const value = input[name];
+    values.push(value === null || value === undefined || value === "" ? 1 : 0);
+  }
+  if (model.scaler) {
+    return values.map((v, i) => (v - model.scaler.mean[i]) / model.scaler.scale[i]);
+  }
+  return values;
+}
+
+function predictProbability(features, model) {
+  if (model.kind === "logistic_regression") {
+    let score = model.intercept[0];
+    for (let i = 0; i < features.length; i++) score += features[i] * model.coefficients[0][i];
+    return sigmoid(score);
+  }
+  if (model.kind === "random_forest") {
+    let sum = 0;
+    for (const tree of model.trees) {
+      let node = 0;
+      while (tree.children_left[node] !== -1) {
+        const feature = tree.feature[node];
+        node = features[feature] <= tree.threshold[node]
+          ? tree.children_left[node] : tree.children_right[node];
+      }
+      sum += tree.positive_probability[node];
+    }
+    return sum / model.trees.length;
+  }
+  throw new Error("Unsupported exported model type.");
+}
+
+async function loadModel(env) {
+  const object = await env.MODEL_BUCKET.get(MODEL_KEY);
+  if (!object) return null;
+  return object.json();
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, {status:204, headers:{
+      "access-control-allow-origin": ALLOWED_ORIGIN,
+      "access-control-allow-methods": "GET,POST,OPTIONS",
+      "access-control-allow-headers": "content-type"
+    }});
+
+    if (url.pathname === "/api/health") {
+      return json({status:"ok", service:"cardiorisk-api", model_storage:"r2"});
+    }
+    if (url.pathname === "/api/model") {
+      try {
+        const model = await loadModel(env);
+        if (!model) return json({available:false, message:"Tuned model artifact has not been published yet."},503);
+        return json({
+          available:true,
+          model_name:model.model_name,
+          target:model.target,
+          feature_names:model.feature_names,
+          validation:model.validation,
+          disclaimer:model.disclaimer
+        });
+      } catch {
+        return json({available:false,message:"Model metadata could not be loaded."},503);
+      }
+    }
+    if (url.pathname === "/api/predict" && request.method === "POST") {
+      let input;
+      try { input = await request.json(); }
+      catch { return json({error:"Request body must be valid JSON."},400); }
+      try {
+        const model = await loadModel(env);
+        if (!model) return json({error:"The tuned model is not deployed yet."},503);
+        const features = prepareFeatures(input, model);
+        const probability = predictProbability(features, model);
+        if (!Number.isFinite(probability) || probability < 0 || probability > 1) {
+          return json({error:"Model returned an invalid probability."},500);
+        }
+        return json({
+          target:model.target,
+          predicted_probability:Number(probability.toFixed(6)),
+          probability_percent:Number((probability*100).toFixed(2)),
+          threshold:model.threshold,
+          predicted_class:probability >= model.threshold ? 1 : 0,
+          model_name:model.model_name,
+          validation:model.validation,
+          disclaimer:model.disclaimer
+        });
+      } catch (error) {
+        return json({error:error.message || "Prediction failed."},400);
+      }
+    }
+    if (url.pathname.startsWith("/api/")) return json({error:"Not found"},404);
+    return env.ASSETS.fetch(request);
+  }
+};
