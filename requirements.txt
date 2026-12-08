@@ -16,3 +16,4 @@ psutil>=6
 xgboost>=2.1
 lightgbm>=4.5
 imbalanced-learn>=0.13
+pyspark>=3.5,<4

@@ -40,6 +40,12 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
+      - name: Set up Java for Spark
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -69,7 +75,11 @@ jobs:
             05_framingham_model_comparison.ipynb \
             06_calibration_threshold_subgroups.ipynb \
             07_uci_separate_benchmark.ipynb \
-            08_brfss_separate_survey_analysis.ipynb
+            08a_brfss_xpt_ingestion.ipynb \\
+            08b_brfss_parquet_quality_audit.ipynb \\
+            08c_brfss_spark_eda.ipynb \\
+            08d_brfss_spark_sql_analytics.ipynb \\
+            08e_brfss_survey_statistics.ipynb
           do
             echo "===== Executing ${notebook} ====="
             jupyter nbconvert \
