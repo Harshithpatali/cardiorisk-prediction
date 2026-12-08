@@ -75,10 +75,10 @@ jobs:
             05_framingham_model_comparison.ipynb \
             06_calibration_threshold_subgroups.ipynb \
             07_uci_separate_benchmark.ipynb \
-            08a_brfss_xpt_ingestion.ipynb \\
-            08b_brfss_parquet_quality_audit.ipynb \\
-            08c_brfss_spark_eda.ipynb \\
-            08d_brfss_spark_sql_analytics.ipynb \\
+            08a_brfss_xpt_ingestion.ipynb \
+            08b_brfss_parquet_quality_audit.ipynb \
+            08c_brfss_spark_eda.ipynb \
+            08d_brfss_spark_sql_analytics.ipynb \
             08e_brfss_survey_statistics.ipynb
           do
             echo "===== Executing ${notebook} ====="
