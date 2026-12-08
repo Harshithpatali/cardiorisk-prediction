@@ -45,7 +45,7 @@ def main():
   for name,est,params in linear:
    for sn,sc in scales:
     q=RandomizedSearchCV(make(est,sc),params,n_iter=6,scoring=scoring,refit="neg_brier",cv=cv,random_state=SEED,n_jobs=2,error_score="raise")
-    q.fit(X,yd); p=cross_val_predict(q.best_estimator_,X,yd,cv=cv,method="predict_proba",n_jobs=2)[:,1]
+    q.fit(X,yd); p=cross_val_predict(q.best_estimator_,X,yd,cv=oof_cv,method="predict_proba",n_jobs=2)[:,1]
     rows.append({"model":name,"features":fs,"scaler":sn,"search_brier":float(-q.best_score_),"params":q.best_params_,**met(yd,p)})
     if fs=="raw" and name.startswith("logistic") and sn=="standard": worker.append((met(yd,p)["brier"],{"model":q.best_estimator_,"feature_names":raw.columns.tolist(),"target":TARGET,"selected_model":name+"_"+sn,"best_params":q.best_params_,"validation":"Repeated stratified 5-fold x 2 CV; development partition only."}))
  trees=[
@@ -63,7 +63,7 @@ def main():
  for fs,X in [("raw",dev),("engineered",eng)]:
   for name,est,params in trees:
    q=RandomizedSearchCV(make(est),params,n_iter=6,scoring=scoring,refit="neg_brier",cv=cv,random_state=SEED,n_jobs=2,error_score="raise")
-   q.fit(X,yd); p=cross_val_predict(q.best_estimator_,X,yd,cv=cv,method="predict_proba",n_jobs=2)[:,1]
+   q.fit(X,yd); p=cross_val_predict(q.best_estimator_,X,yd,cv=oof_cv,method="predict_proba",n_jobs=2)[:,1]
    rows.append({"model":name,"features":fs,"scaler":"not_required","search_brier":float(-q.best_score_),"params":q.best_params_,**met(yd,p)})
  t=pd.DataFrame(rows).sort_values(["brier","log_loss","roc_auc"],ascending=[True,True,False]); t.to_csv(R/"framingham_model_experiments.csv",index=False)
  report={"target":TARGET,"rows":len(df),"development_rows":len(dev),"previously_inspected_audit_rows":len(audit),"cv":"RepeatedStratifiedKFold 5x2; development only","engineered_features":["pulse pressure","mean arterial pressure","age x sysBP","age x smoking","age x cigarettes/day","BMI x age","total cholesterol x age","cigs/day x smoker"],"scalers":["standard","robust","minmax","none"],"ranking":json.loads(t.to_json(orient="records")),"limitations":["Previously inspected holdout not used for tuning and is not pristine.","Repeated-CV selection estimates may be optimistic.","No external or clinical validation; engineered features need Worker schema support before deployment."]}
