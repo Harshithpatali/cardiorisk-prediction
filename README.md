@@ -20,3 +20,15 @@ Fill `.env` locally and never commit it. Bucket is the bucket name; prefix defau
 00 environment → 01 R2 download → 02 Framingham audit/cleaning → 03 EDA/statistics → 04 logistic baseline → 05 model comparison → 06 calibration/threshold/subgroups → 07 UCI separate benchmark → 08A XPT-to-Parquet ingestion → 08B quality audit → 08C Spark EDA → 08D Spark SQL → 08E survey-weighted point-estimate scaffold.
 
 Do not merge datasets. Keep holdout untouched during model selection. Fit preprocessing inside pipelines. BRFSS requires survey weights, strata, PSU and codebook-based definitions. Research/education only; not diagnosis or clinical decision support.
+
+
+## Model tracks and interpretation
+
+CardioRisk keeps two distinct targets separate:
+
+- **Future cardiovascular risk:** the Framingham cohort model estimates a 10-year coronary heart disease (CHD) event probability. CHD is broader than myocardial infarction alone. This historical public dataset does not establish current-population clinical validity.
+- **Historical heart attack classification:** the BRFSS track is a cross-sectional, self-reported disease-history classification task. It is not future-event prediction.
+
+The existing Framingham Worker model remains unchanged during development. The calibration audit uses nested stratified cross-validation on the development partition, reports the previously inspected holdout only as an audit diagnostic, and publishes any calibrated export under `models/candidates/` in R2. It never overwrites the live model key automatically.
+
+All outputs are research/portfolio demonstrations, not diagnosis, clinical screening, treatment advice, or a substitute for professional clinical assessment. Do not interpret the displayed probability as an individualized clinical risk estimate.

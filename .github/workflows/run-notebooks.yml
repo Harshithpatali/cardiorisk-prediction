@@ -113,6 +113,32 @@ jobs:
           print(f"Published Framingham candidate to R2 at {candidate_key}; live model key was not changed.")
           PY
 
+      - name: Audit and calibrate Framingham candidate
+        run: python scripts/calibrate_framingham.py
+
+      - name: Publish Framingham calibration audit and candidate to R2 (candidate namespace only)
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import boto3
+          client = boto3.client(
+              "s3", endpoint_url=f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
+              aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
+              aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"], region_name="auto",
+          )
+          bucket = os.environ["R2_BUCKET"]
+          sha = os.environ.get("GITHUB_SHA", "local")[:12]
+          files = [
+              (Path("reports/framingham_calibration_audit.json"), f"cardiorisk-ai/reports/framingham_calibration_audit_{sha}.json", "application/json"),
+              (Path("models/framingham_calibrated_candidate.json"), f"cardiorisk-ai/models/candidates/framingham_calibrated_candidate_{sha}.json", "application/json"),
+          ]
+          for local, key, content_type in files:
+              if local.exists():
+                  client.upload_file(str(local), bucket, key, ExtraArgs={"ContentType": content_type})
+                  print(f"Published candidate artifact: {key}")
+          PY
+
       - name: Process and model CDC BRFSS 2020
         run: python scripts/build_brfss_model.py
 
