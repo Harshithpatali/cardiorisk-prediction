@@ -139,8 +139,8 @@ jobs:
                   print(f"Published candidate artifact: {key}")
           PY
 
-      - name: Process and model CDC BRFSS 2020
-        run: python scripts/build_brfss_model.py
+      - name: Process and model CDC BRFSS 2022 historical heart attack classification
+        run: python scripts/build_brfss_2022_model.py
 
       - name: Upload executed notebooks and analysis outputs
         if: always()
