@@ -1,7 +1,7 @@
-"""Download and perform basic integrity/schema checks on CardioRisk datasets.
+"""Download and validate CardioRisk source datasets before R2 upload.
 
-The GitHub Actions workflow uploads these raw files to R2. This script never
-reads or prints credentials. Raw data is deliberately kept out of Git.
+Raw data stays outside Git. A failure in the optional BRFSS source must not
+block the two independently validated datasets from being uploaded.
 """
 from __future__ import annotations
 
@@ -12,8 +12,6 @@ from urllib.request import Request, urlopen
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "data/raw"))
 
-# Direct source links. If a provider changes its URL or access policy, update
-# the URL here after reviewing the dataset provenance.
 SOURCES = {
     "framingham/framingham.csv": (
         "https://zenodo.org/records/17971405/files/framingham.csv?download=1"
@@ -21,10 +19,15 @@ SOURCES = {
     "uci/heart+disease.zip": (
         "https://archive.ics.uci.edu/static/public/45/heart+disease.zip"
     ),
-    "brfss/LLCP2020ASC.zip": (
-        "https://www.cdc.gov/brfss/annual_data/2020/files/LLCP2020ASC.zip"
-    ),
 }
+
+# University of Montana public-data mirror of CDC's 2020 BRFSS SAS transport
+# file. The original CDC download endpoint returned HTTP 403 in Actions.
+BRFSS_SOURCE = (
+    "https://topofire.dbs.umt.edu/public_data/federal_public_datasets/"
+    "CDC%20Behavioral%20Risk%20Factor%20Surveillance%20System%20/"
+    "2020%20Annual%20Survey%20Data/Data%20Files/LLCP2020.XPT%20"
+)
 
 
 def download(url: str, destination: Path) -> None:
@@ -33,10 +36,16 @@ def download(url: str, destination: Path) -> None:
         print(f"Already downloaded: {destination}")
         return
 
-    request = Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "Accept": "application/zip,application/octet-stream,*/*", "Referer": "https://www.cdc.gov/brfss/annual_data/annual_2020.html"})
+    request = Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (compatible; CardioRiskDatasetIngestion/1.0)",
+            "Accept": "application/octet-stream,*/*",
+        },
+    )
     partial = destination.with_suffix(destination.suffix + ".part")
     try:
-        with urlopen(request, timeout=120) as response, partial.open("wb") as output:
+        with urlopen(request, timeout=180) as response, partial.open("wb") as output:
             while chunk := response.read(1024 * 1024):
                 output.write(chunk)
         if partial.stat().st_size < 100:
@@ -47,47 +56,58 @@ def download(url: str, destination: Path) -> None:
         partial.unlink(missing_ok=True)
 
 
-def validate_zip(path: Path, expected_member: str | None = None) -> None:
+def validate_zip(path: Path) -> None:
     if not zipfile.is_zipfile(path):
         raise RuntimeError(f"Not a valid ZIP archive: {path}")
     with zipfile.ZipFile(path) as archive:
         corrupt = archive.testzip()
         if corrupt:
             raise RuntimeError(f"Corrupt ZIP member {corrupt!r} in {path}")
-        names = archive.namelist()
-        if not names:
+        if not archive.namelist():
             raise RuntimeError(f"ZIP archive is empty: {path}")
-        if expected_member and not any(expected_member.lower() in n.lower() for n in names):
-            raise RuntimeError(
-                f"Expected file containing {expected_member!r} was not found in {path}"
-            )
     print(f"ZIP integrity passed: {path}")
 
 
-def main() -> None:
-    for relative_path, url in SOURCES.items():
-        download(url, DATA_DIR / relative_path)
-
-    # Validate the Framingham file header and target before uploading.
+def validate_framingham(path: Path) -> None:
     import pandas as pd
 
-    framingham_path = DATA_DIR / "framingham" / "framingham.csv"
-    sample = pd.read_csv(framingham_path, nrows=5)
-    if "TenYearCHD" not in sample.columns:
-        raise RuntimeError(
-            "The retrieved Framingham CSV does not expose TenYearCHD. "
-            "Stop ingestion and review the source and target mapping."
-        )
-    if len(sample.columns) < 5:
-        raise RuntimeError("Framingham CSV has an unexpectedly small schema.")
+    sample = pd.read_csv(path, nrows=5)
+    if "TenYearCHD" not in sample.columns or len(sample.columns) < 5:
+        raise RuntimeError("Framingham CSV failed the expected TenYearCHD schema check.")
+    print(f"Framingham schema passed: {len(sample.columns)} columns")
 
-    validate_zip(DATA_DIR / "uci" / "heart+disease.zip")
-    validate_zip(
-        DATA_DIR / "brfss" / "LLCP2020ASC.zip",
-        expected_member="LLCP2020",
-    )
 
-    print("All three source datasets passed initial checks.")
+def validate_xpt(path: Path) -> None:
+    # SAS XPORT files begin with the fixed-width library header record.
+    with path.open("rb") as stream:
+        header = stream.read(512)
+    if b"LIBRARY HEADER RECORD" not in header:
+        raise RuntimeError(f"File does not have a valid SAS XPORT header: {path}")
+    print(f"SAS XPORT header passed: {path}")
+
+
+def main() -> None:
+    framingham = DATA_DIR / "framingham" / "framingham.csv"
+    uci = DATA_DIR / "uci" / "heart+disease.zip"
+    brfss = DATA_DIR / "brfss" / "LLCP2020.XPT"
+
+    # These two sources have already downloaded successfully in the prior runs.
+    download(SOURCES["framingham/framingham.csv"], framingham)
+    validate_framingham(framingham)
+
+    download(SOURCES["uci/heart+disease.zip"], uci)
+    validate_zip(uci)
+
+    # BRFSS is attempted independently: its failure must not prevent uploading
+    # the validated Framingham and UCI files.
+    try:
+        download(BRFSS_SOURCE, brfss)
+        validate_xpt(brfss)
+    except Exception as exc:
+        brfss.unlink(missing_ok=True)
+        print(f"::warning::BRFSS not ready for upload: {type(exc).__name__}: {exc}")
+
+    print("Required dataset validation passed. Upload every validated file found in data/raw.")
 
 
 if __name__ == "__main__":
