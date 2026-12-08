@@ -108,6 +108,9 @@ jobs:
           print("Published tuned Framingham inference artifact to R2.")
           PY
 
+      - name: Process and model CDC BRFSS 2020
+        run: python scripts/build_brfss_model.py
+
       - name: Upload executed notebooks and analysis outputs
         if: always()
         uses: actions/upload-artifact@v4
