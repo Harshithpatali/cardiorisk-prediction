@@ -56,14 +56,14 @@ jobs:
         run: python scripts/tune_framingham.py
       - name: Run nested CV, threshold, calibration, bootstrap and wavelet experiments
         run: python scripts/evaluate_framingham_nested.py
+      - name: Audit threshold trade-offs on shared nested OOF predictions
+        run: python scripts/audit_framingham_thresholds.py
       - name: Execute benchmark results notebook and save outputs
         run: jupyter nbconvert --to notebook --execute --inplace notebooks/05_framingham_model_comparison.ipynb --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200
       - name: Execute calibration, threshold and subgroup notebook and save outputs
         run: jupyter nbconvert --to notebook --execute --inplace notebooks/06_calibration_threshold_subgroups.ipynb --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200
-      - name: Export candidate and audit calibration
-        run: |
-          python scripts/export_model_for_worker.py
-          python scripts/calibrate_framingham.py
+      - name: Resolve calibration selection using the shared nested OOF protocol
+        run: python scripts/calibrate_framingham.py
       - name: Commit executed Framingham notebooks with visible cell outputs
         run: |
           git config user.name "github-actions[bot]"
@@ -75,7 +75,7 @@ jobs:
           else
             echo "No notebook output changes to commit."
           fi
-      - name: Publish candidate reports and models to R2
+      - name: Publish research reports to R2
         run: |
           python - <<'PY'
           import os
@@ -83,7 +83,7 @@ jobs:
           import boto3
           c=boto3.client("s3",endpoint_url=f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],region_name="auto")
           b=os.environ["R2_BUCKET"]; sha=os.environ.get("GITHUB_SHA","local")[:12]
-          files=[("reports/framingham_model_experiments.json",f"cardiorisk-ai/reports/framingham_model_experiments_{sha}.json"),("reports/framingham_model_experiments.csv",f"cardiorisk-ai/reports/framingham_model_experiments_{sha}.csv"),("reports/framingham_calibration_audit.json",f"cardiorisk-ai/reports/framingham_calibration_audit_{sha}.json"),("reports/framingham_nested_evaluation.json",f"cardiorisk-ai/reports/framingham_nested_evaluation_{sha}.json"),("reports/framingham_nested_candidate_summary.csv",f"cardiorisk-ai/reports/framingham_nested_candidate_summary_{sha}.csv"),("reports/framingham_nested_calibration_comparison.csv",f"cardiorisk-ai/reports/framingham_nested_calibration_comparison_{sha}.csv"),("reports/framingham_nested_fold_metrics.csv",f"cardiorisk-ai/reports/framingham_nested_fold_metrics_{sha}.csv"),("reports/framingham_nested_threshold_selection.csv",f"cardiorisk-ai/reports/framingham_nested_threshold_selection_{sha}.csv"),("models/framingham_tuned_candidate.joblib",f"cardiorisk-ai/models/candidates/framingham_tuned_candidate_{sha}.joblib"),("models/framingham_model.json",f"cardiorisk-ai/models/candidates/framingham_worker_candidate_{sha}.json"),("models/framingham_calibrated_candidate.json",f"cardiorisk-ai/models/candidates/framingham_calibrated_candidate_{sha}.json")]
+          files=[("reports/framingham_model_experiments.json",f"cardiorisk-ai/reports/framingham_model_experiments_{sha}.json"),("reports/framingham_model_experiments.csv",f"cardiorisk-ai/reports/framingham_model_experiments_{sha}.csv"),("reports/framingham_calibration_audit.json",f"cardiorisk-ai/reports/framingham_calibration_audit_{sha}.json"),("reports/framingham_nested_evaluation.json",f"cardiorisk-ai/reports/framingham_nested_evaluation_{sha}.json"),("reports/framingham_nested_candidate_summary.csv",f"cardiorisk-ai/reports/framingham_nested_candidate_summary_{sha}.csv"),("reports/framingham_nested_calibration_comparison.csv",f"cardiorisk-ai/reports/framingham_nested_calibration_comparison_{sha}.csv"),("reports/framingham_nested_fold_metrics.csv",f"cardiorisk-ai/reports/framingham_nested_fold_metrics_{sha}.csv"),("reports/framingham_nested_threshold_selection.csv",f"cardiorisk-ai/reports/framingham_nested_threshold_selection_{sha}.csv"),("reports/framingham_threshold_tradeoff_audit.json",f"cardiorisk-ai/reports/framingham_threshold_tradeoff_audit_{sha}.json"),("reports/framingham_threshold_tradeoff_audit.csv",f"cardiorisk-ai/reports/framingham_threshold_tradeoff_audit_{sha}.csv"),("reports/framingham_nested_calibration_oof_predictions.csv",f"cardiorisk-ai/reports/framingham_nested_calibration_oof_predictions_{sha}.csv")]
           for src,key in files:
             p=Path(src)
             if p.exists():
