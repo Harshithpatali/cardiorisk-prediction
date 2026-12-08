@@ -73,7 +73,7 @@ jobs:
             03_framingham_eda_statistics.ipynb \
             04_framingham_baseline_model.ipynb \
             05_framingham_model_comparison.ipynb \
-            06_calibration_threshold_subgroups.ipynb \
+            06_calibration_threshold_subgroups.ipynb
           do
             echo "===== Executing ${notebook} ====="
             jupyter nbconvert \
