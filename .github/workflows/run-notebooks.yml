@@ -74,27 +74,27 @@ jobs:
           for notebook in "${notebooks[@]}"; do
             echo "::group::Executing $notebook"
             NOTEBOOK="$notebook" python - <<'PY'
-import os
-from pathlib import Path
-import nbformat
-from nbclient import NotebookClient
+            import os
+            from pathlib import Path
+            import nbformat
+            from nbclient import NotebookClient
 
-source = Path(os.environ["NOTEBOOK"])
-notebook = nbformat.read(source, as_version=4)
-notebook = nbformat.validator.normalize(notebook)[0]
-client = NotebookClient(
-    notebook,
-    timeout=3600,
-    kernel_name="python3",
-    allow_errors=False,
-    resources={"metadata": {"path": str(Path.cwd())}},
-)
-client.execute()
-output = Path("artifacts/executed") / source.name
-output.parent.mkdir(parents=True, exist_ok=True)
-nbformat.write(notebook, output)
-print(f"Executed and wrote {output}")
-PY
+            source = Path(os.environ["NOTEBOOK"])
+            notebook = nbformat.read(source, as_version=4)
+            notebook, _ = nbformat.validator.normalize(notebook)
+            client = NotebookClient(
+                notebook,
+                timeout=3600,
+                kernel_name="python3",
+                allow_errors=False,
+                resources={"metadata": {"path": str(Path.cwd())}},
+            )
+            client.execute()
+            output = Path("artifacts/executed") / source.name
+            output.parent.mkdir(parents=True, exist_ok=True)
+            nbformat.write(notebook, output)
+            print(f"Executed and wrote {output}")
+            PY
             echo "::endgroup::"
           done
 
