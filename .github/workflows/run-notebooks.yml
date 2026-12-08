@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ["notebooks/**","scripts/**","requirements.txt",".github/workflows/run-notebooks.yml"]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: cardiorisk-framingham-execution
   cancel-in-progress: true
@@ -45,21 +45,34 @@ jobs:
           missing=[k for k in keys if not os.getenv(k)]
           if missing: raise SystemExit("Missing R2 secrets: "+", ".join(missing))
           PY
-      - name: Execute Framingham preparation notebooks
+      - name: Execute Framingham preparation notebooks and save outputs in place
         run: |
           mkdir -p artifacts/executed
           for notebook in 00_environment_setup.ipynb 01_download_from_r2.ipynb 02_framingham_audit_cleaning.ipynb 03_framingham_eda_statistics.ipynb 04_framingham_baseline_model.ipynb
           do
-            jupyter nbconvert --to notebook --execute "notebooks/${notebook}" --output "${notebook}" --output-dir artifacts/executed --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200
+            jupyter nbconvert --to notebook --execute --inplace "notebooks/${notebook}" --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200
           done
       - name: Run expanded Framingham feature and model benchmark
         run: python scripts/tune_framingham.py
-      - name: Execute calibration, threshold and subgroup notebook
-        run: jupyter nbconvert --to notebook --execute notebooks/06_calibration_threshold_subgroups.ipynb --output 06_calibration_threshold_subgroups.ipynb --output-dir artifacts/executed --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200
+      - name: Execute benchmark results notebook and save outputs
+        run: jupyter nbconvert --to notebook --execute --inplace notebooks/05_framingham_model_comparison.ipynb --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200
+      - name: Execute calibration, threshold and subgroup notebook and save outputs
+        run: jupyter nbconvert --to notebook --execute --inplace notebooks/06_calibration_threshold_subgroups.ipynb --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200
       - name: Export candidate and audit calibration
         run: |
           python scripts/export_model_for_worker.py
           python scripts/calibrate_framingham.py
+      - name: Commit executed Framingham notebooks with visible cell outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add notebooks/00_environment_setup.ipynb notebooks/01_download_from_r2.ipynb notebooks/02_framingham_audit_cleaning.ipynb notebooks/03_framingham_eda_statistics.ipynb notebooks/04_framingham_baseline_model.ipynb notebooks/05_framingham_model_comparison.ipynb notebooks/06_calibration_threshold_subgroups.ipynb
+          if ! git diff --cached --quiet; then
+            git commit -m "Save executed Framingham notebook outputs [skip ci]"
+            git push
+          else
+            echo "No notebook output changes to commit."
+          fi
       - name: Publish candidate reports and models to R2
         run: |
           python - <<'PY'
@@ -82,7 +95,7 @@ jobs:
         with:
           name: cardiorisk-framingham-results-${{ github.run_number }}
           path: |
-            artifacts/executed/
+            notebooks/*.ipynb
             reports/
             data/processed/
             models/
