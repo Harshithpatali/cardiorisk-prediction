@@ -14,13 +14,19 @@ The notebook workflow must first complete successfully and create `models/framin
 The API returns HTTP 503 until this exact artifact is present. It never substitutes an older baseline.
 
 ## Deploy
-From this directory:
+The GitHub Actions workflow `.github/workflows/deploy-cloudflare.yml` deploys this app when files under `app/` change on `main`, or when manually dispatched.
+
+Configure these repository Actions secrets before deploying:
+- `CLOUDFLARE_API_TOKEN`: Cloudflare API token with permission to deploy Workers.
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID.
+
+The workflow installs Wrangler 4 and runs `wrangler deploy --config wrangler.toml` from this directory. The R2 bucket binding is configured in `wrangler.toml`. Enable the Workers subdomain in Cloudflare if it is not already enabled.
+
+For a local deployment:
 ```bash
 npm install --save-dev wrangler
 npx wrangler deploy
 ```
-
-The R2 bucket binding is configured in `wrangler.toml`. Enable the Workers subdomain in Cloudflare if it is not already enabled.
 
 ## API
 - `GET /api/health`
