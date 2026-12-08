@@ -23,6 +23,18 @@ function sigmoid(x) {
 function validateInput(input, model) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Input must be a JSON object.");
   const required = ["age"];
+  const indicatorNames = (model.imputer?.indicator_features || [])
+    .map(index => model.feature_names[index])
+    .filter(Boolean);
+  const missingIndicatorNames = indicatorNames.filter(name =>
+    input[name] === null || input[name] === undefined || input[name] === ""
+  );
+  if (missingIndicatorNames.length) {
+    throw new Error(
+      "Please provide values for " + missingIndicatorNames.join(", ") +
+      ". This model uses missing-value indicators for these fields, so blank inputs can distort the estimate."
+    );
+  }
   for (const name of required) {
     if (input[name] === null || input[name] === undefined || input[name] === "") {
       throw new Error(`A value is required for ${name}.`);
