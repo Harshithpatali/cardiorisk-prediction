@@ -38,3 +38,29 @@ The UCI ZIP is retained intact at ingestion. A later preprocessing step will ext
 - **BRFSS 2020:** survey-based self-reported disease history and risk factors; this is not a prospective 10-year outcome and must not be described as validation of Framingham's 10-year risk model.
 
 Do not present research model outputs as medical diagnoses. Review source licences and provenance before redistribution.
+
+
+## Run the analysis notebooks locally
+
+The first profiling notebook is `notebooks/01_data_profiling.ipynb`.
+
+1. Clone the repository and create a virtual environment:
+   ```powershell
+   git clone https://github.com/Harshithpatali/cardiorisk-prediction.git
+   cd cardiorisk-prediction
+   py -3.12 -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+2. Install notebook dependencies:
+   ```powershell
+   python -m pip install --upgrade pip
+   pip install -r requirements-notebooks.txt
+   python -m ipykernel install --user --name cardiorisk-ai --display-name "Python 3 (cardiorisk-ai)"
+   ```
+3. Copy `.env.example` to `.env` and fill in your R2 credentials locally. Do not commit `.env`.
+4. Open the folder in VS Code, install the Microsoft Python and Jupyter extensions, open the notebook, and select the `.venv` / `cardiorisk-ai` kernel.
+5. Run the notebook cells from top to bottom.
+
+The notebook reads the R2 object keys under `R2_PREFIX` (default `cardiorisk-ai`) and downloads the raw datasets into `data/raw/`. It creates profiling outputs under `reports/generated/`. Raw data and generated reports are excluded from Git.
+
+**Security:** use an R2 API token scoped only to the required bucket and object read permissions for notebook profiling. Never paste credentials into notebook cells or commit them.
