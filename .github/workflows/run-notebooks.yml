@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: cardiorisk-framingham-execution
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   execute:
     runs-on: ubuntu-latest

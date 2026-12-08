@@ -44,7 +44,7 @@ def main():
  for fs,X in [("raw",dev),("engineered",eng)]:
   for name,est,params in linear:
    for sn,sc in scales:
-    q=RandomizedSearchCV(make(est,sc),params,n_iter=6,scoring=scoring,refit="neg_brier",cv=cv,random_state=SEED,n_jobs=2,error_score="raise")
+    q=RandomizedSearchCV(make(est,sc),params,n_iter=4,scoring=scoring,refit="neg_brier",cv=cv,random_state=SEED,n_jobs=2,error_score="raise")
     q.fit(X,yd); p=cross_val_predict(q.best_estimator_,X,yd,cv=oof_cv,method="predict_proba",n_jobs=2)[:,1]
     rows.append({"model":name,"features":fs,"scaler":sn,"search_brier":float(-q.best_score_),"params":q.best_params_,**met(yd,p)})
     if fs=="raw" and name.startswith("logistic") and sn=="standard": worker.append((met(yd,p)["brier"],{"model":q.best_estimator_,"feature_names":raw.columns.tolist(),"target":TARGET,"selected_model":name+"_"+sn,"best_params":q.best_params_,"validation":"Repeated stratified 5-fold x 2 CV; development partition only."}))
@@ -62,7 +62,7 @@ def main():
  except ImportError: pass
  for fs,X in [("raw",dev),("engineered",eng)]:
   for name,est,params in trees:
-   q=RandomizedSearchCV(make(est),params,n_iter=6,scoring=scoring,refit="neg_brier",cv=cv,random_state=SEED,n_jobs=2,error_score="raise")
+   q=RandomizedSearchCV(make(est),params,n_iter=4,scoring=scoring,refit="neg_brier",cv=cv,random_state=SEED,n_jobs=2,error_score="raise")
    q.fit(X,yd); p=cross_val_predict(q.best_estimator_,X,yd,cv=oof_cv,method="predict_proba",n_jobs=2)[:,1]
    rows.append({"model":name,"features":fs,"scaler":"not_required","search_brier":float(-q.best_score_),"params":q.best_params_,**met(yd,p)})
  t=pd.DataFrame(rows).sort_values(["brier","log_loss","roc_auc"],ascending=[True,True,False]); t.to_csv(R/"framingham_model_experiments.csv",index=False)
