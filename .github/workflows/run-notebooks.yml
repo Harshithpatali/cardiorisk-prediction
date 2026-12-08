@@ -99,13 +99,18 @@ jobs:
               aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
               region_name="auto",
           )
+          candidate_key = (
+              "cardiorisk-ai/models/candidates/framingham_candidate_"
+              + os.environ.get("GITHUB_SHA", "local")[:12]
+              + ".json"
+          )
           client.upload_file(
               "models/framingham_model.json",
               os.environ["R2_BUCKET"],
-              "cardiorisk-ai/models/framingham_model.json",
+              candidate_key,
               ExtraArgs={"ContentType": "application/json"},
           )
-          print("Published tuned Framingham inference artifact to R2.")
+          print(f"Published Framingham candidate to R2 at {candidate_key}; live model key was not changed.")
           PY
 
       - name: Process and model CDC BRFSS 2020
