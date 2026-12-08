@@ -1,6 +1,11 @@
 name: Download datasets and upload to R2
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/ingest_datasets.py'
+      - '.github/workflows/ingest-datasets-to-r2.yml'
   workflow_dispatch:
     inputs:
       overwrite:
@@ -89,7 +94,7 @@ jobs:
             fi
             echo "Uploading $key"
             aws s3 cp "$file" "s3://$R2_BUCKET/$key" --endpoint-url "$ENDPOINT" --only-show-errors
-          done < <(find data/raw -type f -print0)
+          done < <(find data/raw -type f -size +0c -print0)
 
       - name: Generate checksum manifest
         if: always()
