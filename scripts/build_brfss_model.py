@@ -84,7 +84,7 @@ def clean_feature(frame: pd.DataFrame, column: str) -> pd.Series:
         values = values / 100.0
     if column in NUMERIC_FEATURES:
         return values.astype("float32")
-    return values.astype("Int64").astype("string")
+    return values.map(lambda value: str(int(value)) if pd.notna(value) else np.nan).astype(object)
 
 
 def build_processed_dataset() -> dict:
