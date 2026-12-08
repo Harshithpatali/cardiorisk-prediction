@@ -1,0 +1,35 @@
+name: Train and evaluate Framingham model
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_PREFIX: ${{ vars.R2_PREFIX || 'cardiorisk-ai' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and R2 client
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[r2]"
+      - name: Download Framingham data from R2
+        run: python scripts/download_framingham.py
+      - name: Train, evaluate and verify model artifact
+        run: cardiorisk train --data data/raw/framingham/framingham.csv --output artifacts/model
+      - name: Upload model and evaluation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cardiorisk-framingham-model
+          path: artifacts/model/
+          retention-days: 30
