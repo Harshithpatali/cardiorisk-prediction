@@ -33,7 +33,7 @@ def download(url: str, destination: Path) -> None:
         print(f"Already downloaded: {destination}")
         return
 
-    request = Request(url, headers={"User-Agent": "CardioRisk-Data-Pipeline/1.0"})
+    request = Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "Accept": "application/zip,application/octet-stream,*/*", "Referer": "https://www.cdc.gov/brfss/annual_data/annual_2020.html"})
     partial = destination.with_suffix(destination.suffix + ".part")
     try:
         with urlopen(request, timeout=120) as response, partial.open("wb") as output:
